@@ -1,0 +1,6 @@
+.gradle/
+build/
+**/build/
+examples/android-app/src/main/jniLibs/
+rust/*/target/
+local.properties
