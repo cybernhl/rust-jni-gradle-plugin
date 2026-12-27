@@ -18,7 +18,7 @@ import javax.inject.Inject
  * trade-off as the original inline logic, to revisit once the
  * environment inputs are declared as task inputs.
  */
-internal abstract class CargoSupport {
+abstract class CargoSupport {
 
     @get:Inject
     abstract val execOperations: ExecOperations

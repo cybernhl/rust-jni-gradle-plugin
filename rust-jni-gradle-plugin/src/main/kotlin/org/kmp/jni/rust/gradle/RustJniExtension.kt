@@ -101,7 +101,7 @@ abstract class RustJniExtension {
      *  `-PrustJni.required=windows-x86_64,macos-aarch64`. */
     abstract val requiredJvmTargets: ListProperty<String>
 
-    /** Copy `<dir>/native/**` into the JVM resources instead of
+    /** Copy the `native/` tree under `<dir>` into the JVM resources instead of
      *  running cargo (CI: Linux cross products verified for loading
      *  on Windows/macOS runners). `-PrustJni.prebuiltDir=<dir>`. */
     abstract val prebuiltDir: DirectoryProperty
