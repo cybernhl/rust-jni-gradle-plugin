@@ -23,7 +23,7 @@ jobs:
       - name: Publish plugin to maven local (JitPack path)
         run: |
           set -o pipefail
-          gradle -p rust-jni-gradle-plugin publishToMavenLocal --stacktrace 2>&1 | tee /tmp/plugin.log || { tail -n 60 /tmp/plugin.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          gradle -p rust-jni-gradle-plugin publishToMavenLocal --stacktrace 2>&1 | tee /tmp/plugin.log || { grep -B2 -A8 -E 'FAILURE|What went wrong|Caused by|^e: |error:' /tmp/plugin.log | head -n 80 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
 
   desktop:
     strategy:
@@ -60,5 +60,5 @@ jobs:
         run: |
           ls "$ANDROID_HOME/ndk" || true
           set -o pipefail
-          gradle :examples:android-app:assembleDebug --stacktrace 2>&1 | tee /tmp/android.log || { tail -n 60 /tmp/android.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          gradle :examples:android-app:assembleDebug --stacktrace 2>&1 | tee /tmp/android.log || { grep -B2 -A8 -E 'FAILURE|What went wrong|Caused by|^e: |error:' /tmp/android.log | head -n 80 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           unzip -l examples/android-app/build/outputs/apk/debug/*.apk | grep -E 'lib/(arm64-v8a|x86_64)/libhello_rust_jni.so'
