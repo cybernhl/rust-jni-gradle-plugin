@@ -55,7 +55,6 @@ abstract class BuildRustJniAndroidTask : CargoSupport() {
     abstract val androidApiLevel: Property<Int>
 
     @get:Internal
-    @get:Optional
     abstract val ndkDir: DirectoryProperty
 
     @get:Internal
