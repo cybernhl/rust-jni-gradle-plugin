@@ -1,6 +1,7 @@
 package org.kmp.jni.rust.gradle
 
 import org.gradle.api.Action
+import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.process.ExecOperations
 import org.gradle.process.ExecSpec
@@ -18,7 +19,7 @@ import javax.inject.Inject
  * trade-off as the original inline logic, to revisit once the
  * environment inputs are declared as task inputs.
  */
-abstract class CargoSupport {
+abstract class CargoSupport : DefaultTask() {
 
     @get:Inject
     abstract val execOperations: ExecOperations

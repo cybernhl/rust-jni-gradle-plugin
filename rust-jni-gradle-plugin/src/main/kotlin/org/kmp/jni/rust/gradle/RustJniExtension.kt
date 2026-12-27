@@ -123,7 +123,7 @@ abstract class RustJniExtension {
     abstract val androidJniLibsDir: DirectoryProperty
 
     /** Android NDK directory. Default: ANDROID_NDK_HOME /
-     *  ANDROID_NDK_ROOT env, else newest `$ANDROID_HOME/ndk/*`. */
+     *  ANDROID_NDK_ROOT env, else newest entry under `$ANDROID_HOME/ndk/`. */
     abstract val ndkDir: DirectoryProperty
 
     /** Shared cargo target directory. Default:
