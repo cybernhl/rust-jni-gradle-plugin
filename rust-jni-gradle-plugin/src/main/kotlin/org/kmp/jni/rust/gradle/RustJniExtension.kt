@@ -1,6 +1,7 @@
 package org.kmp.jni.rust.gradle
 
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
@@ -66,6 +67,34 @@ abstract class RustJniExtension {
      *  Target-specific linker/CC variables are added by the plugin
      *  and win over entries here. */
     abstract val environment: MapProperty<String, String>
+
+    // ---- Toolchain provisioning (FVM-style) --------------------------
+
+    /** Rust toolchain version/channel to provision, e.g. `1.85.0`
+     *  or `stable`. Unset: read rust-toolchain.toml in the crate
+     *  dir, else `stable`. `-PrustJni.toolchain=1.85.0`. */
+    abstract val toolchainVersion: Property<String>
+
+    /** Provisioning mode: `auto` (default; explicit cargoPath,
+     *  then plugin cache, then PATH cargo, then download),
+     *  `always` (cache or download, ignore PATH), `never`
+     *  (no download; fail with manual-install instructions).
+     *  `-PrustJni.provision=auto|always|never`. */
+    abstract val provision: Property<String>
+
+    /** Explicit cargo executable; wins over cache and PATH.
+     *  `-PrustJni.cargoPath=<path>`. */
+    abstract val cargoPath: RegularFileProperty
+
+    /** Shared toolchain cache directory. Default:
+     *  `<gradle user home>/rust-jni/toolchains`, shared across
+     *  projects like FVM's SDK cache.
+     *  `-PrustJni.toolchainCacheDir=<dir>`. */
+    abstract val toolchainCacheDir: DirectoryProperty
+
+    /** Mirror base URL replacing https://static.rust-lang.org
+     *  for rustup downloads. `-PrustJni.distServer=<url>`. */
+    abstract val distServer: Property<String>
 
     /** Run `rustup target add <target>` before building each target.
      *  Default: true (matches the inline logic; CI images rarely

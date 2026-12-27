@@ -117,7 +117,7 @@ abstract class BuildRustJniJvmTask : CargoSupport() {
             try {
                 if (rustupTargetAdd.get()) {
                     run(
-                        listOf("rustup", "target", "add", rustTarget),
+                        listOf(rustupExe(), "target", "add", rustTarget),
                         emptyMap(), "$id rustup",
                     )
                 }

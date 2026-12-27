@@ -60,6 +60,35 @@ class RustJniPlugin : Plugin<Project> {
         extension.cargoArgs.convention(emptyList())
         extension.environment.convention(emptyMap())
         extension.rustupTargetAdd.convention(true)
+        project.findProperty("rustJni.toolchain")?.toString()
+            ?.takeIf { it.isNotBlank() }?.let {
+                extension.toolchainVersion.convention(it)
+            }
+        extension.provision.convention(
+            project.findProperty("rustJni.provision")?.toString()
+                ?.takeIf { it.isNotBlank() } ?: "auto"
+        )
+        project.findProperty("rustJni.cargoPath")?.toString()
+            ?.takeIf { it.isNotBlank() }?.let { path ->
+                val file = project.objects.fileProperty()
+                file.set(File(path))
+                extension.cargoPath.convention(file)
+            }
+        val cacheDir = project.objects.directoryProperty()
+        cacheDir.set(
+            project.findProperty("rustJni.toolchainCacheDir")
+                ?.toString()?.takeIf { it.isNotBlank() }
+                ?.let { File(it) }
+                ?: File(
+                    project.gradle.gradleUserHomeDir,
+                    "rust-jni/toolchains",
+                )
+        )
+        extension.toolchainCacheDir.convention(cacheDir)
+        project.findProperty("rustJni.distServer")?.toString()
+            ?.takeIf { it.isNotBlank() }?.let {
+                extension.distServer.convention(it)
+            }
         extension.jvmTargets.convention(
             RustTargets.jvm.map { it.id }
         )
@@ -95,6 +124,47 @@ class RustJniPlugin : Plugin<Project> {
             override fun isSatisfiedBy(task: Task): Boolean =
                 extension.enabled.get()
         }
+
+        val ensureToolchain = project.tasks.register(
+            "ensureRustToolchain",
+            EnsureRustToolchainTask::class.java,
+            object : Action<EnsureRustToolchainTask> {
+                override fun execute(task: EnsureRustToolchainTask) {
+                    task.setGroup("build")
+                    task.setDescription(
+                        "Resolves or downloads the Rust toolchain " +
+                            "(FVM-style provisioning)."
+                    )
+                    task.onlyIf(enabledSpec)
+                    task.onlyIf(object : Spec<Task> {
+                        override fun isSatisfiedBy(t: Task): Boolean =
+                            extension.androidAbis.get().isNotEmpty() ||
+                                !extension.prebuiltDir.isPresent
+                    })
+                    task.notCompatibleWithConfigurationCache(
+                        "toolchain discovery reads environment at execution time"
+                    )
+                    task.crateDir.convention(extension.crateDir)
+                    task.toolchainVersion.convention(
+                        extension.toolchainVersion
+                    )
+                    task.provisionMode.convention(extension.provision)
+                    task.cargoPath.convention(extension.cargoPath)
+                    task.cacheDir.convention(
+                        extension.toolchainCacheDir
+                    )
+                    task.distServer.convention(extension.distServer)
+                    task.offline.convention(
+                        project.gradle.startParameter.isOffline
+                    )
+                    task.markerFile.convention(
+                        project.layout.buildDirectory.file(
+                            "rustJni/toolchain.properties"
+                        )
+                    )
+                }
+            },
+        )
 
         val buildJvm = project.tasks.register(
             "buildRustJniJvm",
@@ -135,6 +205,10 @@ class RustJniPlugin : Plugin<Project> {
                         extension.cargoTargetDir
                     )
                     task.outputDir.convention(extension.jvmResourcesDir)
+                    task.toolchainMarker.convention(
+                        ensureToolchain.flatMap { it.markerFile }
+                    )
+                    task.dependsOn(ensureToolchain)
                 }
             },
         )
@@ -179,6 +253,10 @@ class RustJniPlugin : Plugin<Project> {
                     task.outputDir.convention(
                         extension.androidJniLibsDir
                     )
+                    task.toolchainMarker.convention(
+                        ensureToolchain.flatMap { it.markerFile }
+                    )
+                    task.dependsOn(ensureToolchain)
                 }
             },
         )

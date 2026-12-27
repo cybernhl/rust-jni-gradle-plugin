@@ -5,6 +5,9 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.process.ExecOperations
 import org.gradle.process.ExecSpec
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.Internal
+import java.util.Properties
 import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.inject.Inject
@@ -24,6 +27,36 @@ abstract class CargoSupport : DefaultTask() {
     @get:Inject
     abstract val execOperations: ExecOperations
 
+    /** Marker written by ensureRustToolchain: resolved cargo/rustup
+     *  paths and (for provisioned toolchains) RUSTUP_HOME/CARGO_HOME. */
+    @get:Internal
+    abstract val toolchainMarker: RegularFileProperty
+
+    private fun toolchainProps(): Properties {
+        val props = Properties()
+        val marker = toolchainMarker.orNull?.asFile
+        if (marker != null && marker.isFile) {
+            marker.inputStream().use { props.load(it) }
+        }
+        return props
+    }
+
+    protected fun cargoExe(): String =
+        toolchainProps().getProperty("cargo") ?: "cargo"
+
+    protected fun rustupExe(): String =
+        toolchainProps().getProperty("rustup") ?: "rustup"
+
+    protected fun toolchainEnv(): Map<String, String> {
+        val props = toolchainProps()
+        val env = mutableMapOf<String, String>()
+        props.getProperty("rustupHome")?.takeIf { it.isNotEmpty() }
+            ?.let { env["RUSTUP_HOME"] = it }
+        props.getProperty("cargoHome")?.takeIf { it.isNotEmpty() }
+            ?.let { env["CARGO_HOME"] = it }
+        return env
+    }
+
     /** Runs a command, streaming nothing on success and surfacing the
      *  last error-looking lines on failure (CI logs stay readable).
      *  Returns the exit code instead of throwing so callers can
@@ -42,7 +75,7 @@ abstract class CargoSupport : DefaultTask() {
                 spec.setCommandLine(command)
                 // ExecSpec.environment replaces, not merges: keep the
                 // process environment (PATH, HOME, ...) underneath.
-                spec.setEnvironment(System.getenv() + environment)
+                spec.setEnvironment(System.getenv() + toolchainEnv() + environment)
                 spec.setStandardOutput(output)
                 spec.setErrorOutput(output)
                 spec.setIgnoreExitValue(true)
@@ -77,7 +110,7 @@ abstract class CargoSupport : DefaultTask() {
         extraArgs: List<String>,
         useZigbuild: Boolean,
     ): List<String> {
-        val cmd = mutableListOf("cargo")
+        val cmd = mutableListOf(cargoExe())
         if (useZigbuild) cmd += "zigbuild" else cmd += "build"
         when (profile) {
             "release" -> cmd += "--release"

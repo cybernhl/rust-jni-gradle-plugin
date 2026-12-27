@@ -78,7 +78,7 @@ abstract class BuildRustJniAndroidTask : CargoSupport() {
             val target = RustTargets.androidByAbi(abi)
             if (rustupTargetAdd.get()) {
                 run(
-                    listOf("rustup", "target", "add", target.rustTarget),
+                    listOf(rustupExe(), "target", "add", target.rustTarget),
                     emptyMap(), "$abi rustup",
                 )
             }

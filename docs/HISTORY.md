@@ -34,3 +34,33 @@
 - 推送後以 GitHub Actions 驗證：plugin publishToMavenLocal、
   desktop 範例三 OS run、Android 範例 assembleDebug 且 APK 含
   arm64-v8a/x86_64 兩份 .so。結果追加於下。
+
+## 2026-12-27 CI 首跑修復（run #1–#6）
+
+- 診斷方式：失敗 job 把 gradle log 根因行輸出成公開 annotation。
+- 死因三處，皆盲寫疏漏：(1) KDoc 內 `native/**` 與 `ndk/*` 觸發
+  Kotlin 巢狀 block comment，吞掉 Extension 後半；(2) CargoSupport
+  未繼承 DefaultTask 且為 internal；(3) android task 的 ndkDir
+  同時標 @Internal 與 @Optional，Gradle validation 拒絕。
+- run #6（0bd87ae）：plugin publishToMavenLocal、android
+  assembleDebug（APK 含兩 ABI .so）、desktop ubuntu/windows 皆綠；
+  desktop macos 因 runner 容量排隊中，結果待補。
+- macos desktop 排隊後完成，run #6 全綠；打 tag `0.0.A`（0bd87ae）。
+
+## 2026-12-28 0.0.B：FVM 式 toolchain provisioning
+
+- Sit 經 issue #21/#22 問 plugin 能否模仿 FVM 內建取得 Rust，
+  避免使用者沒安裝。評估：rustup 本身即版本管理器
+  （rust-toolchain.toml per-project pin），缺的是 provisioning；
+  不打包 toolchain 進 plugin（幾百 MB、每 OS/arch 一份），
+  改宣告版本、自動下載、共用快取。Sit 核准照設計做。
+- 實作 `ensureRustToolchain`：解析順序 cargoPath > plugin 快取
+  （~/.gradle/rust-jni/toolchains/<version>-<host>）> PATH cargo
+  > 官方 rustup-init 下載（SHA-256 驗證、minimal profile、
+  不改 PATH、跨專案共用快取、install lock 序列化）。
+  模式 auto/always/never，--offline 不下載；旗標
+  -PrustJni.toolchain/provision/cargoPath/toolchainCacheDir/
+  distServer，舊 -PrusshNative* 不受影響。version 未設時讀
+  crate 的 rust-toolchain.toml。
+- CI 新增 provision job：provision=always + 全新快取目錄，
+  證明無 PATH cargo 也能下載 toolchain 並跑通 desktop 範例。
